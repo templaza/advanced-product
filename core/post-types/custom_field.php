@@ -645,7 +645,7 @@ if(!class_exists('Advanced_Product\Post_Type\Custom_Field')){
 
         public function customfield_remove_taxonomy_metaboxes($post_ID, $post){
             /* Remove meta box is tag */
-            if($post->post_excerpt =='ap_branch' || $post->post_excerpt =='ap_category' || $post->post_excerpt =='ap_gallery' || $post->post_excerpt =='ap_video' ){
+            if($post->post_excerpt =='ap_branch' || $post->post_excerpt =='ap_category'  ){
                 remove_meta_box( 'tagsdiv-ap_group_field', 'ap_custom_field', 'side' );
                 remove_meta_box( 'ap_group_fielddiv', 'ap_custom_field', 'side' );
             }
