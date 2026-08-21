@@ -6,7 +6,7 @@ use Advanced_Product\AP_Functions;
 use Advanced_Product\Helper\AP_Product_Helper;
 use Advanced_Product\ShortCodeAP;
 use Advanced_Product\AP_Templates;
-
+use TemPlazaFramework\Functions;
 
 defined('ADVANCED_PRODUCT') or exit();
 
@@ -119,14 +119,39 @@ class Advanced_ProductSCAP extends ShortCodeAP {
 		if ( empty( $_REQUEST['title'] ) ) {
 			wp_die();
 		}
+        if ( !class_exists( 'TemPlazaFramework\TemPlazaFramework' )){
+            $templaza_options = array();
+        }else{
+            $templaza_options = Functions::get_theme_options();
+        }
 
 		// WP Query arguments
+        $custom_meta_query = array();
+        $ap_sold       = isset($templaza_options['ap_product-archive-product-sold'])?$templaza_options['ap_product-archive-product-sold']:false;
+        if($ap_sold == true) {
+            $custom_meta_query = array(
+                array(
+                    'relation' => 'OR',
+                    array(
+                        'key' => 'ap_product_type',
+                        'value' => 'sold',
+                        'compare' => 'NOT LIKE',
+                    ),
+                    array(
+                        'key' => 'ap_product_type',
+                        'compare' => 'NOT EXISTS',
+                    ),
+                ),
+            );
+        }
 
 		// we get the 'term' from the ajax call, clean it and make a search
 		$args = array(
 			's'         => trim( esc_attr( strip_tags( $_REQUEST['title'] ) ) ),
 			'post_type' => 'ap_product',
-			'posts_per_page' => 10
+            'post_status' => 'publish',
+			'posts_per_page' => 10,
+            'meta_query' =>$custom_meta_query,
 		);
 
 		// array to keep results
