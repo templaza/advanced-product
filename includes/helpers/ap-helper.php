@@ -56,7 +56,7 @@ class AP_Helper extends BaseHelper {
         }
         $page_id = apply_filters( 'advanced-product__get_' . $page . '_page_id', $page_id );
 
-        return $page_id ? absint( $page_id ) : -1;
+        return $page_id > 0 ? absint( $page_id ) : -1;
     }
 
     /**
