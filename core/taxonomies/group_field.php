@@ -20,7 +20,6 @@ class Group_Field extends Taxonomy {
         add_action( 'parent_file', array($this,'menu_highlight' ));
         add_action( 'saved_'.$this ->get_taxonomy_name(), array($this,'saved_taxonomy'), 10, 2 );
         add_action( 'wp_ajax_ap_taxonomy_ap_group_field_sortable', array($this, 'saveAjaxOrder'));
-        add_action( 'wp_ajax_nopriv_ap_taxonomy_ap_group_field_sortable', array($this, 'saveAjaxOrder'));
         add_action('advanced-product/taxonomy/'.$this -> get_taxonomy_name().'/registered', array($this, 'registered_taxonomy'));
 
         add_filter('get_terms_orderby', array($this, 'get_terms_orderby'), 100, 2);
@@ -199,9 +198,13 @@ class Group_Field extends Taxonomy {
 
         global $wpdb, $userdata;
 
-        $post_type  =   filter_var ( $_POST['post_type'], FILTER_SANITIZE_STRING);
-        $paged      =   filter_var ( $_POST['paged'], FILTER_SANITIZE_NUMBER_INT);
-        $nonce      =   $_POST['archive_sort_nonce'];
+        // Only users who can manage terms may reorder.
+        if ( ! current_user_can( 'manage_categories' ) )
+            die();
+
+        $post_type  =   sanitize_key( isset($_POST['post_type']) ? $_POST['post_type'] : '' );
+        $paged      =   absint( isset($_POST['paged']) ? $_POST['paged'] : 0 );
+        $nonce      =   isset($_POST['archive_sort_nonce']) ? $_POST['archive_sort_nonce'] : '';
 
         //verify the nonce
         if (! wp_verify_nonce( $nonce, 'ap_archive_sort_nonce_' . $userdata->ID ) )
@@ -213,10 +216,13 @@ class Group_Field extends Taxonomy {
             die();
 
         //retrieve a list of all objects
+        $term_ids       =   array_filter( array_map('absint', (array) $data['tag']) );
+        if ( empty( $term_ids ) )
+            die();
         $mysql_query    =   $wpdb->prepare("SELECT t.term_id FROM ".  $wpdb->terms ." AS t
                                                     INNER JOIN {$wpdb -> term_taxonomy} AS tt ON tt.term_id = t.term_id
                                                             WHERE tt.taxonomy = '%s'
-                                                                AND t.term_id IN(".implode(',', $data['tag']).")
+                                                                AND t.term_id IN(".implode(',', $term_ids).")
                                                             ORDER BY t.term_order", $this -> get_taxonomy_name());
         $results        =   $wpdb->get_results($mysql_query);
 

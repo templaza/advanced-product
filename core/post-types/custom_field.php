@@ -42,7 +42,6 @@ if(!class_exists('Advanced_Product\Post_Type\Custom_Field')){
             add_action('restrict_manage_posts',array($this, 'restrict_manage_posts'));
 
             add_action( 'wp_ajax_ap_post_type_ap_custom_field_archive_sortable', array($this, 'saveAjaxOrder'));
-            add_action( 'wp_ajax_nopriv_ap_post_type_ap_custom_field_archive_sortable', array($this, 'saveAjaxOrder'));
 
             add_filter( 'acf/load_field_defaults' , array($this, 'load_field_defaults') );
 
@@ -194,13 +193,16 @@ if(!class_exists('Advanced_Product\Post_Type\Custom_Field')){
 
                 // Update load save term of product
                 if($post_ID && isset($acf_attribs['type']) && $acf_attribs['type'] == 'taxonomy'){
+                    // Escape identifiers that are interpolated into the raw SQL below.
+                    $taxonomy_sql   = esc_sql( isset($acf_attribs['taxonomy']) ? $acf_attribs['taxonomy'] : '' );
+                    $name_sql       = esc_sql( isset($acf_attribs['name']) ? $acf_attribs['name'] : '' );
                     $load_save_term = isset($acf_attribs['load_save_terms'])?$acf_attribs['load_save_terms']:false;
                     if($load_save_term){
                         // Get term_relationships added
                         $subSql = " SELECT _ta.object_id";
                         $subSql.= " FROM {$wpdb -> term_relationships} AS _ta";
                         $subSql.= " INNER JOIN {$wpdb -> posts} AS _p ON _p.ID = _ta.object_id AND _p.post_type='ap_product'";
-                        $subSql.= " INNER JOIN {$wpdb -> term_taxonomy} AS _tt ON _tt.term_taxonomy_id=_ta.term_taxonomy_id AND _tt.taxonomy='{$acf_attribs['taxonomy']}'";
+                        $subSql.= " INNER JOIN {$wpdb -> term_taxonomy} AS _tt ON _tt.term_taxonomy_id=_ta.term_taxonomy_id AND _tt.taxonomy='{$taxonomy_sql}'";
 
 
                         // Insert term relationships of taxonomy
@@ -208,10 +210,10 @@ if(!class_exists('Advanced_Product\Post_Type\Custom_Field')){
 
                         $sql   .= " SELECT p.ID, t.term_taxonomy_id";
                         $sql   .= " FROM {$wpdb -> posts} AS p";
-                        $sql   .= " INNER JOIN {$wpdb -> postmeta} AS pm ON pm.post_id = p.ID AND pm.meta_key='{$acf_attribs['name']}'";
+                        $sql   .= " INNER JOIN {$wpdb -> postmeta} AS pm ON pm.post_id = p.ID AND pm.meta_key='{$name_sql}'";
                         $sql   .= " INNER JOIN {$wpdb -> terms} AS te ON te.slug = pm.meta_value OR"
                                  ." pm.meta_value REGEXP CONCAT_WS('','.*;s:[0-9]+:\"', te.slug ,'\".*')";
-                        $sql   .= " INNER JOIN {$wpdb -> term_taxonomy} AS t ON t.term_id = te.term_id AND t.taxonomy = '{$acf_attribs['taxonomy']}'";
+                        $sql   .= " INNER JOIN {$wpdb -> term_taxonomy} AS t ON t.term_id = te.term_id AND t.taxonomy = '{$taxonomy_sql}'";
                         $sql   .= " WHERE p.post_type='ap_product'";
                         $sql   .= " AND p.ID NOT IN($subSql)";
 
@@ -222,7 +224,7 @@ if(!class_exists('Advanced_Product\Post_Type\Custom_Field')){
                         $subSql = " SELECT DISTINCT _ta.term_taxonomy_id";
                         $subSql.= " FROM {$wpdb -> term_relationships} AS _ta";
                         $subSql.= " INNER JOIN {$wpdb -> posts} AS _p ON _p.ID = _ta.object_id AND _p.post_type='ap_product'";
-                        $subSql.= " INNER JOIN {$wpdb -> term_taxonomy} AS _tt ON _tt.term_taxonomy_id=_ta.term_taxonomy_id AND _tt.taxonomy='{$acf_attribs['taxonomy']}'";
+                        $subSql.= " INNER JOIN {$wpdb -> term_taxonomy} AS _tt ON _tt.term_taxonomy_id=_ta.term_taxonomy_id AND _tt.taxonomy='{$taxonomy_sql}'";
 
                         // Delete term relationships of taxonomy
                         $sql    = " DELETE FROM {$wpdb -> term_relationships}";
@@ -238,12 +240,12 @@ if(!class_exists('Advanced_Product\Post_Type\Custom_Field')){
                     $subSql.= " INNER JOIN {$wpdb -> term_relationships} AS ts ON ts.object_id = p.ID";
                     $subSql.= " WHERE p.post_type='ap_product' AND ts.term_taxonomy_id = tt2.term_taxonomy_id) AS pcount";
                     $subSql.= " FROM {$wpdb -> term_taxonomy} AS tt2";
-                    $subSql.= " WHERE tt2.taxonomy='{$acf_attribs['taxonomy']}'";
+                    $subSql.= " WHERE tt2.taxonomy='{$taxonomy_sql}'";
 
                     $sql     = "UPDATE {$wpdb -> term_taxonomy} AS tt3";
                     $sql    .= " INNER JOIN($subSql) AS pp ON pp.term_taxonomy_id = tt3.term_taxonomy_id";
                     $sql    .= " SET tt3.`count`= pp.pcount";
-                    $sql    .= " WHERE tt3.taxonomy='{$acf_attribs['taxonomy']}'";
+                    $sql    .= " WHERE tt3.taxonomy='{$taxonomy_sql}'";
 
                     $wpdb -> query($sql);
                 }
@@ -430,9 +432,13 @@ if(!class_exists('Advanced_Product\Post_Type\Custom_Field')){
 
             global $wpdb, $userdata;
 
-            $post_type  =   filter_var ( $_POST['post_type'], FILTER_SANITIZE_STRING);
-            $paged      =   filter_var ( $_POST['paged'], FILTER_SANITIZE_NUMBER_INT);
-            $nonce      =   $_POST['archive_sort_nonce'];
+            // Only users who can edit posts may reorder.
+            if ( ! current_user_can( 'edit_posts' ) )
+                die();
+
+            $post_type  =   sanitize_key( isset($_POST['post_type']) ? $_POST['post_type'] : '' );
+            $paged      =   absint( isset($_POST['paged']) ? $_POST['paged'] : 0 );
+            $nonce      =   isset($_POST['archive_sort_nonce']) ? $_POST['archive_sort_nonce'] : '';
 
             //verify the nonce
             if (! wp_verify_nonce( $nonce, 'ap_archive_sort_nonce_' . $userdata->ID ) )
@@ -444,9 +450,12 @@ if(!class_exists('Advanced_Product\Post_Type\Custom_Field')){
                 die();
 
             //retrieve a list of all objects
-            $mysql_query    =   $wpdb->prepare("SELECT ID FROM ". $wpdb->posts ." 
+            $post_ids       =   array_filter( array_map('absint', (array) $data['post']) );
+            if ( empty( $post_ids ) )
+                die();
+            $mysql_query    =   $wpdb->prepare("SELECT ID FROM ". $wpdb->posts ."
                                                             WHERE post_type = %s AND post_status IN ('publish', 'pending', 'draft', 'private', 'future', 'inherit')
-                                                                AND ID IN(".implode(',', $data['post']).")
+                                                                AND ID IN(".implode(',', $post_ids).")
                                                             ORDER BY menu_order, post_date DESC", $post_type);
             $results        =   $wpdb->get_results($mysql_query);
 
