@@ -6,7 +6,7 @@ We’re so pleased to introduce Advanced Products WordPress plugin which plays a
 
 _Demo: https://advanced-product.templaza.net/inventory_
 
-_Documentation: [Documentation](https://docs.templaza.com/advanced-products-plugin)_
+_Documentation: [Documentation](https://docs.templaza.com/category/advanced-products-plugin)_
 
 _Forum: https://www.templaza.com/forums.html_
 
@@ -25,7 +25,7 @@ _Ticket: https://www.templaza.com/tz_membership/addticket.html_
  
  ### Usage
  
- _For more examples, please refer to the [Documentation](https://docs.templaza.com/advanced-products-plugin)_
+ _For more examples, please refer to the [Documentation](https://docs.templaza.com/category/advanced-products-plugin)_
 
 ## Changelogs:
 

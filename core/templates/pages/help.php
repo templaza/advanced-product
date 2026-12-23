@@ -78,7 +78,7 @@ use Advanced_Product\Helper\AP_Helper;
                     <span data-uk-icon="icon: file-text; ratio: 3"></span>
                     <h3><?php _e('Documentation', 'advanced-product');?></h3>
                     <p><?php _e('Documentation, help files, and video tutorials for beginners and professionals','advanced-product');?></p>
-                    <a class="uk-button uk-button-default uk-border-pill uk-margin-top" target="_blank" href="https://docs.templaza.com/advanced-products-plugin"><?php
+                    <a class="uk-button uk-button-default uk-border-pill uk-margin-top" target="_blank" href="https://docs.templaza.com/category/advanced-products-plugin"><?php
                         _e('Read more', 'advanced-product');?></a>
                 </div>
             </div>
@@ -88,7 +88,7 @@ use Advanced_Product\Helper\AP_Helper;
                     <h3><?php _e('System Requirements', 'advanced-product');?></h3>
                     <p><?php echo sprintf(__('Requirements for %s: WordPress Version, Web Server, Database, Browser, etc', 'advanced-product'),
                         $plData['Name']);?></p>
-                    <a class="uk-button uk-button-default uk-border-pill uk-margin-top" target="_blank" href="https://docs.templaza.com/guides/system-requirements"><?php
+                    <a class="uk-button uk-button-default uk-border-pill uk-margin-top" target="_blank" href="https://docs.templaza.com/framework/get-started/technical-requirements"><?php
                         _e('Read more', 'advanced-product');?></a>
                 </div>
             </div>
