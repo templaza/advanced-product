@@ -201,6 +201,9 @@ class   Advanced_Product{
                 call_user_func(array($install, 'init'));
             }
         }
+        // The post types are not registered yet during activation, so let WordPress
+        // rebuild the rewrite rules on the next request.
+        delete_option('rewrite_rules');
     }
 
     public function update_custom_fields(){

@@ -1046,14 +1046,13 @@ class AP_Custom_Field_Helper extends BaseHelper {
         }
 
 
-        // get all fields with that name.
-        switch ( count( $acf_fields ) ) {
-            case 0: // no such field
-                return false;
-            case 1: // just one result.
-                return static::$cache[$store_id] = $acf_fields[0];
+        // No such field
+        if(empty($acf_fields)){
+            return false;
         }
-        return false;
+
+        // Use the first one if several fields share the same name
+        return static::$cache[$store_id] = $acf_fields[0];
     }
 
 

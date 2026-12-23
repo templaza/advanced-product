@@ -72,7 +72,9 @@ class Settings extends Base {
                     'label' => 'Inventory page',
                     'name' => 'ap_inventory_page_id',
                     'type' => 'post_object',
-                    'post_type'=> array('page')
+                    'post_type'=> array('page'),
+                    // Do not silently pick the first page when nothing is selected
+                    'allow_null' => 1
                 ),
                 array (
                     'key' => 'field_5281609138d88',

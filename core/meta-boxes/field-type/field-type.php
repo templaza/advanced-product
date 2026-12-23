@@ -18,6 +18,7 @@ class Field_Type extends Meta_box {
 
         // actions
         add_action('admin_enqueue_scripts', array($this,'admin_enqueue_scripts'));
+        add_action('admin_notices', array($this,'display_error_notice'));
         add_action('acf/create_field_options', array($this,'acf_create_field_options'), 10);
 
         add_action('acf/create_field_options', array($this,'create_field_search_options'), 11);
@@ -130,6 +131,24 @@ class Field_Type extends Meta_box {
         }
     }
 
+    protected function get_error_notice_key(){
+        return 'advanced_product_error_notice_'.get_current_user_id();
+    }
+
+    /**
+     * Display the error stored while saving the custom field
+     * */
+    public function display_error_notice(){
+        $message    = get_transient($this -> get_error_notice_key());
+        if(empty($message)){
+            return;
+        }
+        delete_transient($this -> get_error_notice_key());
+        ?>
+        <div class="notice notice-error is-dismissible"><p><?php echo esc_html($message); ?></p></div>
+        <?php
+    }
+
     public function save_meta_box( $post_id, $post )
     {
         // Check if user has permissions to save data.
@@ -163,9 +182,20 @@ class Field_Type extends Meta_box {
                 $acf_field  = AP_Custom_Field_Helper::get_custom_field($fname, array('exclude_post_id' => $post_id));
                 if(!empty($acf_field)) {
                     /* translators: name, title. */
-                    $mesage_err = printf(esc_html__('The field name %1$s is already being used by the %2$s custom field.',
-                        'advanced-product'), esc_html($fname), esc_html($acf_field -> post_title));
-                    set_transient('advanced_product_error_notice', ''.$mesage_err.'');
+                    $mesage_err = sprintf(__('The field name %1$s is already being used by the %2$s custom field.',
+                        'advanced-product'), $fname, $acf_field -> post_title);
+                    set_transient($this -> get_error_notice_key(), $mesage_err, MINUTE_IN_SECONDS);
+
+                    // The settings of a new field are not stored, so do not leave an empty field published
+                    $has_settings   = !empty(preg_grep('/^field_/', (array) get_post_custom_keys($post_id)));
+                    if(!$has_settings && $post -> post_status == 'publish'){
+                        global $wpdb;
+                        $wpdb -> update($wpdb -> posts, array('post_status' => 'draft'), array('ID' => $post_id));
+                        clean_post_cache($post_id);
+                        add_filter('redirect_post_location', function($location){
+                            return remove_query_arg('message', $location);
+                        });
+                    }
                     return false;
                 }
 

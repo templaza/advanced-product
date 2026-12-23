@@ -95,9 +95,9 @@ if(!class_exists('Advanced_Product\Post_Type\Product')){
              */
             $singular  = __( 'Product', 'advanced-product' );
             $plural    = __( 'Products', 'advanced-product' );
-            if ( AP_Helper::get_page_id('inventory') ) {
-                $inventory_page_id = AP_Helper::get_page_id('inventory');
-                $has_archive = $inventory_page_id && get_post( $inventory_page_id ) ? urldecode( get_page_uri( $inventory_page_id ) ) : get_option('ap_archive_permalink');
+            $inventory_page_id = AP_Helper::get_page_id('inventory');
+            if ( $inventory_page_id > 0 && get_post( $inventory_page_id ) ) {
+                $has_archive = urldecode( get_page_uri( $inventory_page_id ) );
             }else{
                 $custom_slug    = get_option('ap_archive_permalink');
                 if($custom_slug) {
