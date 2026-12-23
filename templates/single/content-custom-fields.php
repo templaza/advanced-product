@@ -61,13 +61,13 @@ $autoshowroom_detail_model = isset($options['autoshowroom_Detail_show_model'])?(
                         if($term && isset($term -> name)) {
                             ?>
                             <div class="uk-grid-small" data-uk-grid>
-                                <label class="uk-width-2-5"><?php echo $custom_category->post_title; ?></label>
+                                <label class="uk-width-2-5"><?php echo esc_html($custom_category->post_title); ?></label>
                                 <span class="uk-width-expand">
                                 <?php
                                 //                                foreach ($categories as $category) {
                                 //                                    echo esc_attr($category->name);
                                 //                                }
-                                echo $term->name;
+                                echo esc_html($term->name);
                                 ?>
                             </span>
                             </div>
@@ -95,8 +95,8 @@ $autoshowroom_detail_model = isset($options['autoshowroom_Detail_show_model'])?(
                 }
                 ?>
                 <div class="uk-grid-small" data-uk-grid>
-                    <label class="uk-width-2-5"><?php echo $field['label']; ?></label>
-                    <span class="<?php echo $field['name'];?> uk-width-expand"><?php echo the_field($field['name'], get_the_ID()); ?></span>
+                    <label class="uk-width-2-5"><?php echo esc_html($field['label']); ?></label>
+                    <span class="<?php echo esc_attr($field['name']);?> uk-width-expand"><?php echo the_field($field['name'], get_the_ID()); ?></span>
                 </div>
         <?php } ?>
 <!--        </div>-->
