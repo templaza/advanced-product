@@ -779,7 +779,7 @@ class   Advanced_Product{
                 . '/assets/vendor/fontawesome/css/v5-font-face.min.css', array( 'advanced-product-css__fontawesome' ));
 
             wp_localize_script('advanced-product', 'advanced_product', array(
-                'archive_sort_nonce' => wp_create_nonce( 'ap_archive_sort_nonce_' . $userdata->ID),
+                'archive_sort_nonce' => wp_create_nonce( 'ap_archive_sort_nonce_' . get_current_user_id()),
                 'orderby'   => (isset($_REQUEST['orderby'])?$_REQUEST['orderby']:'menu_order')
             ));
             wp_enqueue_script('advanced-product_admin_scripts');

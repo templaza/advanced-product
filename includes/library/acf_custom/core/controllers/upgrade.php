@@ -192,6 +192,13 @@ class acf_upgrade
 
 	function upgrade_ajax()
 	{
+		// The upgrade routines rewrite database tables: administrators only.
+		if( ! current_user_can('manage_options') )
+		{
+			die(0);
+		}
+
+
 		// global
 		global $wpdb;
 

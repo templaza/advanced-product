@@ -249,7 +249,7 @@ if( !isset($_POST['acf_nonce']) || !wp_verify_nonce($_POST['acf_nonce'], 'input'
 		if( $pagenow == "admin.php" && isset( $_GET['page'], $_GET['id'] ) && $_GET['page'] == "shopp-categories" )
 		{
 			// filter
-			$_GET['id'] = filter_var($_GET['id'], FILTER_SANITIZE_STRING);
+			$_GET['id'] = sanitize_text_field( wp_unslash( $_GET['id'] ) );
 			
 			
 			$this->data['page_type'] = "shopp_category";

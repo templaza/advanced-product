@@ -41,7 +41,6 @@ class acf_field_file extends acf_field
 		
 		// JSON
 		add_action('wp_ajax_acf/fields/file/get_files', array($this, 'ajax_get_files'));
-		add_action('wp_ajax_nopriv_acf/fields/file/get_files', array($this, 'ajax_get_files'), 10, 1);
 	}
 	
 	
