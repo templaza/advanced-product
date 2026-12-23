@@ -134,6 +134,9 @@ class   Advanced_Product{
         add_action('pre_get_posts', array($this, 'custom_query_vars'));
         add_filter('posts_clauses', array($this, 'archive_order_clauses'), 10, 2);
 
+        // Count product views. The late priority skips requests that are redirected
+        add_action('template_redirect', array($this, 'schedule_product_view'), 99);
+
         // Replace slug
         add_filter( 'register_post_type_args', array($this, 'change_post_types_slug'), 10, 2 );
     }
@@ -962,6 +965,61 @@ class   Advanced_Product{
         $clauses['orderby'] = implode(', ', $order_by);
 
         return $clauses;
+    }
+
+    /**
+     * Count a view of the single product page after the page has been sent.
+     * */
+    public function schedule_product_view(){
+        if(!is_singular('ap_product') || is_preview() || is_embed()){
+            return;
+        }
+
+        $post_id    = get_queried_object_id();
+        $user_agent = isset($_SERVER['HTTP_USER_AGENT'])?wp_unslash($_SERVER['HTTP_USER_AGENT']):'';
+        $purpose    = isset($_SERVER['HTTP_SEC_PURPOSE'])?wp_unslash($_SERVER['HTTP_SEC_PURPOSE']):'';
+
+        // Do not count bots, prefetched pages and people who can edit the product
+        $count_view = $user_agent !== '' && !preg_match('/bot|crawl|spider|slurp|preview/i', $user_agent)
+            && stripos($purpose, 'prefetch') === false && !current_user_can('edit_post', $post_id);
+
+        /**
+         * Filter whether the current product view is counted.
+         *
+         * @param bool $count_view
+         * @param int  $post_id
+         * */
+        if(!apply_filters('advanced-product/count_view', $count_view, $post_id)){
+            return;
+        }
+
+        add_action('shutdown', function() use($post_id){
+            // The theme has already counted this view
+            if(did_action('templaza_set_postviews') && has_action('templaza_set_postviews')){
+                return;
+            }
+            $this -> count_product_view($post_id);
+        });
+    }
+
+    /**
+     * Increase the view count of a product by one.
+     *
+     * @param int $post_id
+     * */
+    protected function count_product_view($post_id){
+        global $wpdb;
+
+        // Increase in the database, so that simultaneous views are not lost
+        $updated    = $wpdb -> query($wpdb -> prepare(
+            "UPDATE {$wpdb -> postmeta} SET meta_value = meta_value + 1"
+            ." WHERE post_id = %d AND meta_key = 'post_views_count'", $post_id));
+
+        if($updated){
+            wp_cache_delete($post_id, 'post_meta');
+        }else{
+            add_post_meta($post_id, 'post_views_count', 1, true);
+        }
     }
 
     /**
