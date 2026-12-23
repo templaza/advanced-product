@@ -35,7 +35,6 @@ if(!class_exists('Advanced_Product\Post_Type\Product')){
 //            add_action( 'wp_after_insert_post', array( $this, 'create_taxonomy' ), 10, 2 );
 
             add_action( 'wp_ajax_load_custom_fields', array( $this, 'load_custom_fields' ) );
-            add_action( 'wp_ajax_nopriv_load_custom_fields', array( $this, 'load_custom_fields' ) );
 
             add_filter('acf/location/match_field_groups', array($this, 'acf_match_field_groups'), 20);
 
