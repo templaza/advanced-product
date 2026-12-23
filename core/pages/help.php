@@ -23,7 +23,6 @@ class Help extends Page {
         add_action('admin_enqueue_scripts', array($this, 'admin_enqueue_scripts'));
 
         add_action('wp_ajax_advanced-product/page/help/install-sample-data', array($this, 'install_sample_data'));
-        add_action('wp_ajax_nopriv_advanced-product/page/help/install-sample-data', array($this, 'install_sample_data'));
     }
 
     public function register()
@@ -37,6 +36,18 @@ class Help extends Page {
     }
 
     public function install_sample_data(){
+
+        // Only administrators may install sample data.
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_send_json_error( array( 'message' => __( 'You are not allowed to perform this action.', 'advanced-product' ) ), 403 );
+        }
+
+        // Verify the request originates from the Help page (CSRF protection).
+        $nonce = isset( $_POST['archive_sort_nonce'] ) ? $_POST['archive_sort_nonce'] : '';
+        if ( ! wp_verify_nonce( $nonce, 'ap_archive_sort_nonce_' . get_current_user_id() ) ) {
+            wp_send_json_error( array( 'message' => __( 'Invalid or expired request. Please reload the page and try again.', 'advanced-product' ) ), 403 );
+        }
+
         $success    = false;
 
         if(class_exists('Advanced_Product\Install')) {

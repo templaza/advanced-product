@@ -57,13 +57,14 @@ class Advanced_ProductSCAP extends ShortCodeAP {
     }
 
     public function render_compare_list(){
-        $pids   = isset($_POST['pid'])?(array) $_POST['pid']:false;
+        $pids   = isset($_POST['pid'])?array_filter(array_map('absint', (array) $_POST['pid'])):false;
 
         if(!$pids){
             return '';
         }
 
         $products   = AP_Product_Helper::get_products(array(
+            'post_status' => 'publish',
             'post__in' => $pids));
 
         ob_start();
@@ -80,7 +81,7 @@ class Advanced_ProductSCAP extends ShortCodeAP {
     }
 
     public function render_quickview(){
-        $pid   = isset($_POST['pid'])?$_POST['pid']:false;
+        $pid   = isset($_POST['pid'])?absint($_POST['pid']):false;
 
         if(!$pid){
             return '';
@@ -88,6 +89,7 @@ class Advanced_ProductSCAP extends ShortCodeAP {
 
         wp_reset_query();
         $product   = AP_Product_Helper::get_products(array(
+            'post_status' => 'publish',
             'p' => $pid));
 
         if(is_wp_error($product) || empty($product)){
@@ -126,6 +128,7 @@ class Advanced_ProductSCAP extends ShortCodeAP {
 		$args = array(
 			's'         => trim( esc_attr( strip_tags( $_REQUEST['title'] ) ) ),
 			'post_type' => 'ap_product',
+			'post_status'    => 'publish',
 			'posts_per_page' => 10
 		);
 

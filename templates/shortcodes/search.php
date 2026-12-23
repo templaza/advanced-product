@@ -36,7 +36,7 @@ if(isset($taxonomy_display)){
         <label class="search-label"><?php _e( 'Keyword:', 'advanced-product' ) ?></label>
         <?php } ?>
         <input type="search" class="search-field" placeholder="<?php
-        _e( 'Search ...', 'advanced-product' ) ?>" value="<?php echo get_query_var('s') ?>" name="s" />
+        _e( 'Search ...', 'advanced-product' ) ?>" value="<?php echo esc_attr( get_query_var('s') ) ?>" name="s" />
     </div>
     <?php } ?>
     <?php if(!empty($fields)){
