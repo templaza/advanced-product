@@ -841,7 +841,7 @@ class   Advanced_Product{
             $order_opt  = get_field('ap_archive_product_order_by', 'option');
             $order_opt  = $order_opt?$order_opt:'rdate';
             $order_opt  = isset($_GET['sort_order']) && !empty($_GET['sort_order'])?$_GET['sort_order']:$order_opt;
-            $price_key  = '';
+            $sort_key   = '';
             switch ($order_opt){
                 default:
                 case 'rdate':
@@ -873,42 +873,40 @@ class   Advanced_Product{
                     $order_by   = 'author';
                     break;
                 case 'hits':
-                    $order      = 'ASC';
-                    $order_by   = 'meta_value_num';
-                    $query -> query_vars['meta_key'] = 'post_views_count';
+                    $order      = 'DESC';
+                    $sort_key   = 'post_views_count';
                     break;
                 case 'rhits':
-                    $order      = 'DESC';
-                    $order_by   = 'meta_value_num';
-                    $query -> query_vars['meta_key'] = 'post_views_count';
+                    $order      = 'ASC';
+                    $sort_key   = 'post_views_count';
                     break;
                 case 'price':
                 case 'price_low':
                     $order      = 'ASC';
-                    $price_key  = 'ap_price';
+                    $sort_key   = 'ap_price';
                     break;
                 case 'rprice':
                 case 'price_high':
                     $order      = 'DESC';
-                    $price_key  = 'ap_price';
+                    $sort_key   = 'ap_price';
                     break;
                 case 'price_rental':
                 case 'price_rental_low':
                     $order      = 'ASC';
-                    $price_key  = 'ap_rental_price';
+                    $sort_key   = 'ap_rental_price';
                     break;
                 case 'rprice_rental':
                 case 'price_rental_high':
                     $order      = 'DESC';
-                    $price_key  = 'ap_rental_price';
+                    $sort_key   = 'ap_rental_price';
                     break;
             }
             $query -> query_vars['order'] = $order;
-            if($price_key){
-                // Sorting by meta_key would drop the products without a price,
-                // so the price order is added in archive_order_clauses()
+            if($sort_key){
+                // Sorting by meta_key would drop the products without this value,
+                // so the order is added in archive_order_clauses()
                 $order_by   = 'none';
-                $query -> query_vars['ap_price_order_key'] = $price_key;
+                $query -> query_vars['ap_sort_key'] = $sort_key;
             }
             $query -> query_vars['orderby'] = $order_by;
 
@@ -918,8 +916,9 @@ class   Advanced_Product{
     }
 
     /**
-     * Order the product archive by price and by sold status.
+     * Order the product archive by price, by views and by sold status.
      * Products without a price are kept after the products that have one.
+     * Products without a view count are treated as having 0 views.
      *
      * @param array $clauses Query clauses.
      * @param \WP_Query $query
@@ -928,7 +927,7 @@ class   Advanced_Product{
     public function archive_order_clauses($clauses, $query){
         global $wpdb;
 
-        $price_key  = $query -> get('ap_price_order_key');
+        $sort_key   = $query -> get('ap_sort_key');
         $sold_order = $query -> get('ap_sold_order');
         $order_by   = array();
 
@@ -939,15 +938,18 @@ class   Advanced_Product{
                 .($sold_order == 'top'?' DESC':' ASC');
         }
 
-        if(in_array($price_key, array('ap_price', 'ap_rental_price'), true)){
+        if(in_array($sort_key, array('ap_price', 'ap_rental_price', 'post_views_count'), true)){
             $order  = strtoupper($query -> get('order')) == 'ASC'?'ASC':'DESC';
-            // An empty price and 0 both mean that the product has no price
-            $price  = "COALESCE(ap_price_order.meta_value+0, 0)";
+            $value  = "COALESCE(ap_sort.meta_value+0, 0)";
 
-            $clauses['join']    .= $wpdb -> prepare(" LEFT JOIN {$wpdb -> postmeta} AS ap_price_order"
-                ." ON ({$wpdb -> posts}.ID = ap_price_order.post_id AND ap_price_order.meta_key = %s)", $price_key);
+            $clauses['join']    .= $wpdb -> prepare(" LEFT JOIN {$wpdb -> postmeta} AS ap_sort"
+                ." ON ({$wpdb -> posts}.ID = ap_sort.post_id AND ap_sort.meta_key = %s)", $sort_key);
 
-            $order_by[] = "({$price} = 0) ASC, {$price} {$order}, {$wpdb -> posts}.post_date DESC, {$wpdb -> posts}.ID DESC";
+            if($sort_key != 'post_views_count'){
+                // An empty price and 0 both mean that the product has no price
+                $order_by[] = "({$value} = 0) ASC";
+            }
+            $order_by[] = "{$value} {$order}, {$wpdb -> posts}.post_date DESC, {$wpdb -> posts}.ID DESC";
 
             if(empty($clauses['groupby'])){
                 $clauses['groupby'] = "{$wpdb -> posts}.ID";
