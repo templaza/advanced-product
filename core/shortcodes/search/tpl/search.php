@@ -37,8 +37,8 @@ $__ap_settings  = array(
 );
 $__class    = !get_theme_support('templaza-framework')?' uk-grid-collapse':' uk-grid-medium';
 if(isset($_GET['filter_style']) && $_GET['filter_style'] =='block'){
-    $__class .= $_GET['filter_style'];
-    $__class .= 'uk-child-width-1-1';
+    $__class .= ' block';
+    $__class .= ' uk-child-width-1-1';
 }else {
     if($column_large !=1 || $column !=1){
         $__class .= ' ap-search-inline';
@@ -68,7 +68,7 @@ if(isset($taxonomy_display)){
 }
 ?>
 <?php if(!empty($max_height)){ ?>
-<div class="ap-search-max-height" style="height:<?php echo $max_height; ?>;">
+<div class="ap-search-max-height" style="height:<?php echo esc_attr($max_height); ?>;">
 <?php }?>
 
     <div class="uk-position-top-right templaza-filter-closed uk-padding-small uk-hidden@m"><i class="fas fa-times"></i> </div>
@@ -84,7 +84,7 @@ if(isset($taxonomy_display)){
                     <label class="search-label"><?php _e( 'Keyword:', 'advanced-product' ) ?></label>
                 <?php } ?>
                 <input id="search-keyword" type="search" class="search-field" placeholder="<?php
-                _e( 'Search ...', 'advanced-product' ) ?>" value="<?php echo get_query_var('s') ?>" name="s" />
+                _e( 'Search ...', 'advanced-product' ) ?>" value="<?php echo esc_attr( get_query_var('s') ) ?>" name="s" />
                 <div id="advanced-search-results"></div>
             </div>
 	    <?php } ?>
