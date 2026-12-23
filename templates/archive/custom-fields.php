@@ -32,18 +32,18 @@ if(!empty($fields)){
                     if( !empty($f_icon) && $show_icon){
                         if($f_icon['type'] == 'uikit-icon'){
                             ?>
-                            <i data-uk-icon="icon:<?php echo $f_icon['icon']; ?>;"></i>
+                            <i data-uk-icon="icon:<?php echo esc_attr($f_icon['icon']); ?>;"></i>
                             <?php
                         }else if((empty($f_icon['type']) || empty($f_icon['icon'])) && !empty($f_icon_image)){
                             echo wp_get_attachment_image($f_icon_image, 'thumbnail', '',
                                 array('data-uk-svg' => ''));
                         }else{
                             ?>
-                            <i class="<?php echo $f_icon['icon']; ?>"></i>
+                            <i class="<?php echo esc_attr($f_icon['icon']); ?>"></i>
                             <?php
                         }
                     }
-                    ?><?php echo $f_attr['label']; ?>:</span>
+                    ?><?php echo esc_html($f_attr['label']); ?>:</span>
                 <?php
                 $html   = apply_filters('advanced-product/field/value_html/type='.$f_attr['type'], '', $f_value, $f_attr, $field);
                 if(!empty($html)){
@@ -51,11 +51,11 @@ if(!empty($fields)){
                 }elseif(is_array($f_value)){
                     $f_value    = array_values($f_value);
                     ?>
-                    <span><?php echo join(',', $f_value); ?></span>
+                    <span><?php echo esc_html(join(',', $f_value)); ?></span>
                     <?php
                 }else{
                     ?>
-                <span><?php echo $f_value; ?></span>
+                <span><?php echo esc_html($f_value); ?></span>
                 <?php
                 }
                 ?>
