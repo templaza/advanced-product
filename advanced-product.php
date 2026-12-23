@@ -132,6 +132,7 @@ class   Advanced_Product{
         }
 
         add_action('pre_get_posts', array($this, 'custom_query_vars'));
+        add_filter('posts_clauses', array($this, 'archive_order_clauses'), 10, 2);
 
         // Replace slug
         add_filter( 'register_post_type_args', array($this, 'change_post_types_slug'), 10, 2 );
@@ -840,6 +841,7 @@ class   Advanced_Product{
             $order_opt  = get_field('ap_archive_product_order_by', 'option');
             $order_opt  = $order_opt?$order_opt:'rdate';
             $order_opt  = isset($_GET['sort_order']) && !empty($_GET['sort_order'])?$_GET['sort_order']:$order_opt;
+            $price_key  = '';
             switch ($order_opt){
                 default:
                 case 'rdate':
@@ -883,66 +885,81 @@ class   Advanced_Product{
                 case 'price':
                 case 'price_low':
                     $order      = 'ASC';
-                    $order_by   = 'meta_value_num';
-                    $query -> query_vars['meta_key'] = 'ap_price';
+                    $price_key  = 'ap_price';
                     break;
                 case 'rprice':
                 case 'price_high':
                     $order      = 'DESC';
-                    $order_by   = 'meta_value_num';
-                    $query -> query_vars['meta_key'] = 'ap_price';
+                    $price_key  = 'ap_price';
                     break;
                 case 'price_rental':
                 case 'price_rental_low':
                     $order      = 'ASC';
-                    $order_by   = 'meta_value_num';
-                    $query -> query_vars['meta_key'] = 'ap_rental_price';
+                    $price_key  = 'ap_rental_price';
                     break;
                 case 'rprice_rental':
                 case 'price_rental_high':
                     $order      = 'DESC';
-                    $order_by   = 'meta_value_num';
-                    $query -> query_vars['meta_key'] = 'ap_rental_price';
+                    $price_key  = 'ap_rental_price';
                     break;
             }
             $query -> query_vars['order'] = $order;
+            if($price_key){
+                // Sorting by meta_key would drop the products without a price,
+                // so the price order is added in archive_order_clauses()
+                $order_by   = 'none';
+                $query -> query_vars['ap_price_order_key'] = $price_key;
+            }
             $query -> query_vars['orderby'] = $order_by;
 
-            $sold_order     = get_field('ap_archive_sold_product_order_by', 'options');
+            // Sold products are placed at the top or the bottom in archive_order_clauses()
+            $query -> query_vars['ap_sold_order']   = get_field('ap_archive_sold_product_order_by', 'options');
+        }
+    }
 
-            if(!empty($sold_order)) {
-                $query->query_vars['meta_query'] = array(
-                    array(
-                        'relation' => 'OR',
-                        '__ap_product_sold_not_exists' => array(
-                            'key' => 'ap_product_type',
-                            'compare' => 'NOT EXISTS',
-                        ),
-                        '__ap_product_not_sold' => array(
-                            'key' => 'ap_product_type',
-                            'value' => 'sold',
-                            'type' => 'CHAR',
-                            'compare' => 'NOT LIKE',
-                        ),
-                        '__ap_product_sold' => array(
-                            'key' => 'ap_product_type',
-                            'value' => 'sold',
-                            'type' => 'CHAR',
-                            'compare' => 'LIKE',
-                        ),
-                    ),
-                );
+    /**
+     * Order the product archive by price and by sold status.
+     * Products without a price are kept after the products that have one.
+     *
+     * @param array $clauses Query clauses.
+     * @param \WP_Query $query
+     * @return array
+     */
+    public function archive_order_clauses($clauses, $query){
+        global $wpdb;
 
-                $sold_order_by  = $sold_order == 'top'?'DESC':($sold_order == 'bottom'?'ASC':'');
+        $price_key  = $query -> get('ap_price_order_key');
+        $sold_order = $query -> get('ap_sold_order');
+        $order_by   = array();
 
-                if(!empty($sold_order_by)){
-                    $query->query_vars['orderby'] = array(
-                        '__ap_product_sold' => $sold_order_by,
-                        $order_by => $order,
-                    );
-                }
+        if(in_array($sold_order, array('top', 'bottom'), true)){
+            $order_by[] = $wpdb -> prepare("EXISTS (SELECT 1 FROM {$wpdb -> postmeta} AS ap_sold"
+                ." WHERE ap_sold.post_id = {$wpdb -> posts}.ID AND ap_sold.meta_key = 'ap_product_type'"
+                ." AND ap_sold.meta_value LIKE %s)", '%'.$wpdb -> esc_like('sold').'%')
+                .($sold_order == 'top'?' DESC':' ASC');
+        }
+
+        if(in_array($price_key, array('ap_price', 'ap_rental_price'), true)){
+            $order  = strtoupper($query -> get('order')) == 'ASC'?'ASC':'DESC';
+            // An empty price and 0 both mean that the product has no price
+            $price  = "COALESCE(ap_price_order.meta_value+0, 0)";
+
+            $clauses['join']    .= $wpdb -> prepare(" LEFT JOIN {$wpdb -> postmeta} AS ap_price_order"
+                ." ON ({$wpdb -> posts}.ID = ap_price_order.post_id AND ap_price_order.meta_key = %s)", $price_key);
+
+            $order_by[] = "({$price} = 0) ASC, {$price} {$order}, {$wpdb -> posts}.post_date DESC, {$wpdb -> posts}.ID DESC";
+
+            if(empty($clauses['groupby'])){
+                $clauses['groupby'] = "{$wpdb -> posts}.ID";
             }
         }
+
+        if(!empty($clauses['orderby'])){
+            $order_by[] = $clauses['orderby'];
+        }
+        $clauses['orderby'] = implode(', ', $order_by);
+
+        return $clauses;
     }
 
     /**
