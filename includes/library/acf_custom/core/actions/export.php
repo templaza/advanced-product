@@ -83,8 +83,10 @@ function fix_line_breaks( $v )
  * @param string $str String to wrap in XML CDATA tag.
  */
 function wxr_cdata( $str ) {
-	if ( seems_utf8( $str ) == false )
-		$str = utf8_encode( $str );
+	if ( seems_utf8( $str ) == false ) {
+		// utf8_encode() is deprecated since PHP 8.2.
+		$str = function_exists( 'mb_convert_encoding' ) ? mb_convert_encoding( $str, 'UTF-8', 'ISO-8859-1' ) : utf8_encode( $str );
+	}
 
 	// $str = ent2ncr(esc_html($str));
 	$str = "<![CDATA[$str" . ( ( substr( $str, -1 ) == ']' ) ? ' ' : '' ) . ']]>';

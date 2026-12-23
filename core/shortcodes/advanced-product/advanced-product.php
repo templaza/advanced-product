@@ -97,6 +97,8 @@ class Advanced_ProductSCAP extends ShortCodeAP {
             wp_die();
         }
 
+        $content = '';
+
         if($product -> have_posts()) {
             \ob_start();
             while($product -> have_posts()) {

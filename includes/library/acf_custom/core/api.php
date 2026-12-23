@@ -1067,6 +1067,13 @@ function acf_shortcode( $atts )
 		$value = @implode( ', ',$value );
 	}
 	
+	
+	// the shortcode can be used by any author: never print unfiltered markup
+	if( is_string($value) )
+	{
+		$value = wp_kses_post( $value );
+	}
+	
 	return $value;
 }
 add_shortcode( 'acf', 'acf_shortcode' );
@@ -1110,7 +1117,7 @@ function acf_form_head()
 		// redirect
 		if(isset($_POST['return']))
 		{
-			wp_redirect($_POST['return']);
+			wp_safe_redirect( wp_unslash( $_POST['return'] ) );
 			exit;
 		}
 	}

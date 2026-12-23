@@ -441,7 +441,7 @@ if(!class_exists('Advanced_Product\Post_Type\Custom_Field')){
             $nonce      =   isset($_POST['archive_sort_nonce']) ? $_POST['archive_sort_nonce'] : '';
 
             //verify the nonce
-            if (! wp_verify_nonce( $nonce, 'ap_archive_sort_nonce_' . $userdata->ID ) )
+            if (! wp_verify_nonce( $nonce, 'ap_archive_sort_nonce_' . get_current_user_id() ) )
                 die();
 
             parse_str($_POST['order'], $data);
