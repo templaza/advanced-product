@@ -1,6 +1,34 @@
 
 # Changelogs:
 
+## Version 1.2.8 - December 29, 2026
+
+**Security:**
+
+- Allow only administrators to install sample data
+- Return only published products in autocomplete, compare list and quick view
+- Escape the search form and custom field output, and allow only video embed markup in the video field
+- Check permissions in the admin AJAX actions and sanitize custom field queries
+- Harden the embedded ACF library
+
+**Fix bugs:**
+
+- Fix sort by views
+- Fix products without a price hidden when sorting by price
+- Fix inventory page when no page is selected
+- Fix taxonomy fields showing IDs instead of names
+- Fix blank page when a custom field name already exists
+- Fix deprecated in PHP 8
+- Fix documentation links
+
+**Improvement:**
+
+- Count views of single product pages
+- Reduce database queries when reading custom fields
+- Let browsers cache the scripts and styles of the plugin
+
+Changes of versions 1.1.1 to 1.2.7 are listed in the [releases](https://github.com/templaza/advanced-product/releases).
+
 ## Version 1.1.0 - August 27, 2024
 
 **Fix bugs:**
