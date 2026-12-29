@@ -355,14 +355,23 @@ class acf_field_functions
 			
 			
 			// get field from postmeta
-			$sql = $wpdb->prepare("SELECT post_id, meta_value FROM $wpdb->postmeta WHERE meta_key = %s", $field_key);
-			
 			if( $post_id )
 			{
-				$sql .= $wpdb->prepare("AND post_id = %d", $post_id);
+				// the field group is known: its meta is in the cache of WordPress, no query is needed
+				$rows   = array();
+				$values = get_post_meta( (int) $post_id, $field_key, false );
+
+				if( !empty($values) )
+				{
+					$rows[] = array( 'post_id' => (string) (int) $post_id, 'meta_value' => $values[0] );
+				}
 			}
-	
-			$rows = $wpdb->get_results( $sql, ARRAY_A );
+			else
+			{
+				$sql = $wpdb->prepare("SELECT post_id, meta_value FROM $wpdb->postmeta WHERE meta_key = %s", $field_key);
+
+				$rows = $wpdb->get_results( $sql, ARRAY_A );
+			}
 			
 			
 			

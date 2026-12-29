@@ -119,8 +119,23 @@ class acf_field_group
 		}
 
 		
-		// get field from postmeta
-		$rows = $wpdb->get_results( $wpdb->prepare("SELECT meta_key FROM $wpdb->postmeta WHERE post_id = %d AND meta_key LIKE %s;", $post_id, 'field_%'), ARRAY_A);
+		// get the field keys from the meta of the field group. WordPress keeps the meta of a post
+		// in its cache, so that asking for the fields of the same group again costs no query
+		$rows = array();
+		$meta = get_post_meta( (int) $post_id );
+
+		if( is_array($meta) )
+		{
+			foreach( array_keys($meta) as $meta_key )
+			{
+				// same keys as: meta_key LIKE 'field_%'
+				$meta_key = (string) $meta_key;
+				if( strlen($meta_key) > 5 && stripos($meta_key, 'field') === 0 )
+				{
+					$rows[] = array( 'meta_key' => $meta_key );
+				}
+			}
+		}
 
 		
 		if( $rows )
